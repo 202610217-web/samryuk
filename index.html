@@ -81,6 +81,7 @@ body::after{content:"";position:fixed;inset:-50%;z-index:2;pointer-events:none;o
 <style>
 .code{font:400 72px/1 "Black Han Sans",sans-serif;letter-spacing:10px;text-align:center;color:var(--eye);background:var(--sf);border:3px solid var(--line);border-radius:20px;padding:14px 0 8px}
 #plist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+#plist .x{min-height:32px;padding:0 10px;margin-left:6px;font-size:16px;box-shadow:none}
 #plist li{background:var(--sf);border:3px solid var(--line);border-radius:14px;padding:10px 14px;display:flex;justify-content:space-between;font-size:20px}
 .tag{font-size:15px;background:var(--eye);color:#000;border-radius:8px;padding:2px 8px;align-self:center}
 </style>
@@ -96,6 +97,11 @@ body::after{content:"";position:fixed;inset:-50%;z-index:2;pointer-events:none;o
     <label for="labelIn">3·6·9 버튼 이름</label>
     <input id="labelIn" maxlength="3" placeholder="뿅">
     <span id="labelView" class="muted"></span>
+  </div>
+  <div id="botBox" class="card">
+    <strong>AI 친구 (혼자 테스트할 때)</strong>
+    <div class="row"><button id="addBot">AI 추가</button><button id="botLvBtn">실력: 보통</button></div>
+    <span class="muted">AI는 방장 폰에서 대신 플레이해요. 이름 옆 ✕로 뺄 수 있어요</span>
   </div>
   <button id="startBtn" class="pri" style="font-size:24px;min-height:64px">게임 시작</button>
   <p id="lobbyWait" class="muted" style="text-align:center;margin:0">방장이 시작하길 기다리는 중…</p>
@@ -260,7 +266,7 @@ function onMsg(topic,payload){
 /* ---------- 방장 (게임 판정은 방장 폰에서) ---------- */
 function snap(){
   const now=performance.now();
-  return{phase:H.phase,players:H.players.map(p=>({id:p.id,name:p.name,pen:p.pen})),label:H.label,n:H.n,turn:H.turn,inp:H.inp,dur:H.dur,
+  return{phase:H.phase,players:H.players.map(p=>({id:p.id,name:p.name,pen:p.pen,bot:!!p.bot})),label:H.label,n:H.n,turn:H.turn,inp:H.inp,dur:H.dur,
     rem:H.phase==='play'?Math.max(0,H.deadline-now):H.phase==='ready'?Math.max(0,H.readyAt-now):0,
     loser:H.loser,reason:H.reason,last:H.last,failN:H.failN,best:H.best,seq:H.seq,host:me.id};
 }
@@ -280,7 +286,7 @@ else if(m.t==='in'){if(p){p.seen=Date.now();hostKey(id,String(m.k),m.n)}}
 function hostKey(id,k,n){
   if(H.phase!=='play'||n!==H.n)return;
   const cur=H.players[H.turn];if(!cur||cur.id!==id)return;
-  if(k==='X'){pub('/h',{t:'fx',id});if(id!==me.id)playClap()}
+  if(k==='X'){pub('/h',{t:'fx',id});if(id!==me.id)playClap()}else if(id.startsWith('bot_')&&/^[0-9]$/.test(k))sayDigit(k);
   const need=claps(H.n);
   if(need){
     if(k!=='X')return fail(id,`숫자 말고 ${H.label}!`);
@@ -308,8 +314,37 @@ function startRound(){
   Object.assign(H,{phase:'ready',n:1,turn:t,inp:'',dur:durFor(1),last:'',loser:null,reason:'',readyAt:performance.now()+3000});
   push();
 }
+/* ---------- AI 봇 (방장 폰에서 대신 플레이) ---------- */
+const BOT_NAMES=['로봇 철수','로봇 영희','로봇 민수','로봇 지영','로봇 동수','로봇 수진','로봇 현우','로봇 하나','로봇 준호'];
+// 실력: 실수 확률, 생각하는 시간(제한 시간 대비 비율), 키 사이 간격(ms)
+const BOT_LV={1:{name:'쉬움',err:.12,think:[.35,.7],gap:[180,300]},2:{name:'보통',err:.05,think:[.2,.5],gap:[130,220]},3:{name:'어려움',err:.015,think:[.08,.3],gap:[90,150]}};
+let botLv=+(LS.get('g369_botlv')||2),botBusy=-1;
+function addBot(){
+  if(!isHost||!H||H.phase==='play'||H.phase==='ready')return;
+  if(H.players.length>=10){toast('방이 꽉 찼어요 (최대 10명)');return}
+  const used=new Set(H.players.map(p=>p.name));const name=BOT_NAMES.find(n=>!used.has(n))||('로봇 '+H.players.length);
+  H.players.push({id:'bot_'+rid(),name,pen:0,seen:Date.now(),bot:true});push();
+}
+function removeBot(id){if(!isHost||!H||H.phase==='play'||H.phase==='ready')return;H.players=H.players.filter(p=>p.id!==id||!p.bot);push()}
+const rnd=(a,b)=>a+Math.random()*(b-a);
+function botTick(){
+  if(H.phase!=='play'){botBusy=-1;return}
+  const cur=H.players[H.turn];if(!cur||!cur.bot||botBusy===H.n)return;
+  botBusy=H.n;const n=H.n,id=cur.id,L=BOT_LV[botLv]||BOT_LV[2],need=claps(n);
+  let keys=need?'X'.repeat(need).split(''):String(n).split('');
+  if(Math.random()<L.err){            // 일부러 틀리기
+    const r=Math.random();
+    if(need)keys=[String(n)[0]];                                 // 뿅 대신 숫자를 누름
+    else if(r<.4)keys=['X'];                                     // 안 해도 되는 뿅
+    else if(r<.8)keys=[String((+String(n)[0]+1+Math.floor(Math.random()*8))%10)];  // 엉뚱한 숫자
+    else keys=[];                                                // 멍때리다 시간 초과
+  }
+  let t=H.dur*rnd(...L.think);
+  keys.forEach(k=>{setTimeout(()=>{if(H)hostKey(id,k,n)},t);t+=rnd(...L.gap)});
+}
 setInterval(()=>{
   if(!H)return;const now=performance.now();
+  botTick();
   if(H.phase==='ready'&&now>=H.readyAt){H.phase='play';H.deadline=now+H.dur;push()}
   else if(H.phase==='play'&&now>H.deadline+GRACE){const c=H.players[H.turn];fail(c?c.id:'', '시간 초과!')}
 },50);
@@ -317,7 +352,7 @@ setInterval(()=>{
   if(!H)return;
   if(H.phase==='lobby'||H.phase==='over'){
     const t=Date.now(),before=H.players.length;
-    H.players=H.players.filter(p=>p.id===me.id||t-p.seen<12000);
+    H.players=H.players.filter(p=>p.id===me.id||p.bot||t-p.seen<12000);
     if(H.players.length!==before){push();return}
   }
   pub('/h',{t:'st',s:snap()});
@@ -417,10 +452,11 @@ function render(){
   if(S.phase==='lobby'){
     show('lobby');$('#ovReady').classList.remove('on');$('#ovOver').classList.remove('on');
     $('#lobbyCode').textContent=code;$('#pcount').textContent=`참가자 ${S.players.length}명`;
-    $('#plist').innerHTML=S.players.map(p=>`<li><span>${esc(p.name)}</span><span>${p.id===S.host?'<span class="tag">방장</span> ':''}${p.id===me.id?'<span class="tag">나</span>':''}</span></li>`).join('');
+    $('#plist').innerHTML=S.players.map(p=>`<li><span>${esc(p.name)}</span><span>${p.id===S.host?'<span class="tag">방장</span> ':''}${p.id===me.id?'<span class="tag">나</span>':''}${p.bot?'<span class="tag">AI</span>':''}${p.bot&&amHost?`<button class="x" data-bot="${esc(p.id)}" aria-label="${esc(p.name)} 빼기">✕</button>`:''}</span></li>`).join('');
     $('#labelIn').style.display=amHost?'':'none';
     $('#labelView').textContent=amHost?'3, 6, 9가 들어간 숫자에서 누를 버튼이에요':`3·6·9 버튼: ${S.label}`;
     if(amHost&&document.activeElement!==$('#labelIn'))$('#labelIn').value=S.label;
+    $('#botBox').style.display=amHost?'':'none';$('#botLvBtn').textContent='실력: '+BOT_LV[botLv].name;
     $('#startBtn').style.display=amHost?'':'none';$('#lobbyWait').style.display=amHost?'none':'';
     return;
   }
@@ -460,6 +496,9 @@ $('#nameIn').value=me.name;
 $('#codeIn').addEventListener('input',e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,4)});
 $('#codeIn').addEventListener('keydown',e=>{if(e.key==='Enter')joinRoom()});
 $('#mkBtn').addEventListener('click',createRoom);
+$('#addBot').addEventListener('click',addBot);
+$('#botLvBtn').addEventListener('click',()=>{botLv=botLv%3+1;LS.set('g369_botlv',String(botLv));$('#botLvBtn').textContent='실력: '+BOT_LV[botLv].name});
+$('#plist').addEventListener('click',e=>{const b=e.target.closest('[data-bot]');if(b)removeBot(b.dataset.bot)});
 $('#joinBtn').addEventListener('click',joinRoom);
 $('#waitCancel').addEventListener('click',()=>leaveRoom());
 $('#lobbyLeave').addEventListener('click',()=>leaveRoom());
