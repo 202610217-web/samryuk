@@ -12,25 +12,28 @@
 :root{--bg:#0b0f1c;--ink:#eef0ff;--pk:#d7263d;--bl:#4a5cff;--eye:#ffd400;--card:rgba(18,23,40,.82);--sf:#1c2338;--line:#000}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
-body{margin:0;background:radial-gradient(55% 35% at 75% 65%,rgba(205,120,170,.22),transparent 70%),radial-gradient(70% 45% at 15% 15%,rgba(110,140,210,.28),transparent 70%),radial-gradient(90% 40% at 50% 100%,rgba(60,70,110,.45),transparent 70%),linear-gradient(180deg,#1a2238 0%,#0e1324 55%,#06080f 100%) fixed var(--bg);color:var(--ink);font:18px/1.4 "Do Hyeon",system-ui,-apple-system,sans-serif;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+body{margin:0;background:#06080f;color:var(--ink);font:18px/1.4 "Do Hyeon",system-ui,-apple-system,sans-serif;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none}
 input{font:inherit;font-size:20px;color:var(--ink);background:var(--sf);border:3px solid var(--line);border-radius:14px;padding:10px 14px;width:100%;-webkit-user-select:text;user-select:text}
 input:focus{outline:4px solid var(--bl);outline-offset:2px}
-button{font:inherit;color:var(--ink);border:3px solid var(--line);border-radius:16px;background:var(--sf);padding:12px 16px;min-height:52px;cursor:pointer;box-shadow:0 5px 0 var(--line);transition:transform .05s,box-shadow .05s}
-button:active{transform:translateY(4px);box-shadow:0 1px 0 var(--line)}
+button{font:inherit;color:var(--ink);border:3px solid var(--line);border-radius:8px;background:linear-gradient(180deg,#2a3150,#161b2c);padding:12px 16px;min-height:52px;cursor:pointer;box-shadow:inset 0 1px 0 rgba(255,255,255,.14),0 4px 0 var(--line),0 6px 14px rgba(0,0,0,.5);transition:transform .05s,box-shadow .05s}
+button:active{transform:translateY(3px);box-shadow:inset 0 2px 6px rgba(0,0,0,.6),0 1px 0 var(--line)}
 button:disabled{opacity:.35;pointer-events:none}
 button:focus-visible{outline:4px solid var(--bl);outline-offset:3px}
-.pri{background:var(--pk);color:#fff}
-.blu{background:var(--bl);color:#fff}
+.pri{background:linear-gradient(180deg,#e8384c,#9e1426);color:#fff}
+.blu{background:linear-gradient(180deg,#5867ff,#2a35b8);color:#fff}
 input::placeholder{color:#8a92b2}
-/* 안개 */
-body::before{content:"";position:fixed;inset:-20%;pointer-events:none;z-index:0;background:radial-gradient(40% 20% at 30% 40%,rgba(200,210,240,.07),transparent 70%),radial-gradient(35% 18% at 70% 75%,rgba(200,210,240,.06),transparent 70%);animation:fog 24s ease-in-out infinite alternate}
-@keyframes fog{to{transform:translate(6%,-4%)}}
+/* 배경: 캔버스로 그린 구름 하늘 + 필름 그레인 + 가장자리 어둡게 */
+#sky{position:fixed;top:0;left:0;height:100%;width:200%;z-index:0;pointer-events:none;animation:drift 140s linear infinite alternate}
+@keyframes drift{to{transform:translateX(-50%)}}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:radial-gradient(120% 90% at 50% 40%,transparent 45%,rgba(0,0,0,.75) 100%)}
+body::after{content:"";position:fixed;inset:-50%;z-index:2;pointer-events:none;opacity:.09;background-image:var(--grain);animation:grain .9s steps(4) infinite}
+@keyframes grain{25%{transform:translate(-3%,2%)}50%{transform:translate(2%,-4%)}75%{transform:translate(-1%,3%)}}
 .scr{z-index:1}
 /* 캐릭터 그림 (char.jpg 가 없으면 자동으로 숨김) */
 .char{display:block;object-fit:cover;-webkit-mask-image:radial-gradient(closest-side,#000 62%,transparent 100%);mask-image:radial-gradient(closest-side,#000 62%,transparent 100%)}
 .scr{position:fixed;inset:0;display:none;flex-direction:column;gap:14px;padding:calc(env(safe-area-inset-top) + 16px) 16px calc(env(safe-area-inset-bottom) + 16px);max-width:560px;margin:0 auto;overflow-y:auto}
 .scr.on{display:flex}
-.card{background:var(--card);border:3px solid var(--line);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.card{background:rgba(10,13,24,.62);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid rgba(160,175,220,.18);border-radius:10px;box-shadow:0 10px 30px rgba(0,0,0,.45);padding:16px;display:flex;flex-direction:column;gap:10px}
 .row{display:flex;gap:10px;align-items:center}
 .row>*{flex:1}
 .muted{opacity:.7;font-size:16px}
@@ -109,7 +112,7 @@ body::before{content:"";position:fixed;inset:-20%;pointer-events:none;z-index:0;
 .bar{height:18px;border:3px solid var(--line);border-radius:999px;background:var(--sf);overflow:hidden}
 #barIn{height:100%;width:100%;background:var(--bl)}
 #barIn.hot{background:var(--pk)}
-.disp{position:relative;overflow:hidden;flex:1 1 auto;min-height:150px;background:var(--card);border:3px solid var(--line);border-radius:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:10px}
+.disp{position:relative;overflow:hidden;flex:1 1 auto;min-height:150px;background:rgba(10,13,24,.55);border:1px solid rgba(160,175,220,.18);border-radius:12px;box-shadow:inset 0 0 40px rgba(0,0,0,.6);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;text-align:center;padding:10px}
 .dispChar{position:absolute;inset:0;width:100%;height:100%;opacity:.3;pointer-events:none}
 .disp>div{position:relative}
 #who{font:400 clamp(28px,9vw,44px)/1.05 "Black Han Sans",sans-serif}
@@ -118,7 +121,7 @@ body::before{content:"";position:fixed;inset:-20%;pointer-events:none;z-index:0;
 #inp{font:400 clamp(40px,14vw,68px)/1.1 "Black Han Sans",sans-serif;min-height:1.1em;color:var(--eye);text-shadow:0 0 18px rgba(255,212,0,.45);word-break:break-all}
 .pad{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;flex:none}
 .pad button{font:400 clamp(30px,9vw,42px)/1 "Black Han Sans",sans-serif;min-height:clamp(58px,9.5vh,84px);padding:0}
-.pad .sp{grid-column:span 2;background:var(--pk);color:#fff}
+.pad .sp{grid-column:span 2;background:linear-gradient(180deg,#e8384c,#9e1426);color:#fff}
 .pad.off button{opacity:.35}
 .ov{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.7);z-index:20}
 .ov.on{display:flex}
@@ -155,6 +158,7 @@ body::before{content:"";position:fixed;inset:-20%;pointer-events:none;z-index:0;
   <p id="overWait" class="muted" style="margin:0">방장이 다시 시작하길 기다리는 중…</p>
 </div></div>
 
+<canvas id="sky" aria-hidden="true"></canvas>
 <div id="toast"></div>
 
 <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js"></script>
@@ -192,6 +196,17 @@ function u8(dataUrl){const b=atob(dataUrl.split(',')[1]);const u=new Uint8Array(
 function playBuf(b){const c=ac();if(!c)return;const s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start()}
 function beep(f,d,type,v){const c=ac();if(!c)return;const o=c.createOscillator(),g=c.createGain(),t=c.currentTime;o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g);g.connect(c.destination);o.start(t);o.stop(t+d)}
 function playClap(){if(roomBuf)playBuf(roomBuf);else{beep(1300,.07,'triangle',.4);setTimeout(()=>beep(650,.09,'triangle',.35),45)}}
+// 숫자 버튼: 폰의 한국어 음성으로 "일, 이, 삼…" 읽기 (음성이 없으면 짧은 효과음)
+const KO=['영','일','이','삼','사','오','육','칠','팔','구'];
+let koVoice=null;
+function pickVoice(){if(!window.speechSynthesis)return;const v=speechSynthesis.getVoices();koVoice=v.find(x=>/^ko/i.test(x.lang))||null}
+if(window.speechSynthesis){pickVoice();speechSynthesis.addEventListener&&speechSynthesis.addEventListener('voiceschanged',pickVoice)}
+function sayDigit(k){
+  if(!window.speechSynthesis){beep(520+Number(k)*40,.04,'sine',.12);return}
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(KO[+k]);u.lang='ko-KR';if(koVoice)u.voice=koVoice;u.rate=1.6;u.pitch=1;u.volume=1;
+  speechSynthesis.speak(u);
+}
 function sadSound(){beep(300,.25,'sawtooth',.25);setTimeout(()=>beep(180,.4,'sawtooth',.25),200)}
 
 
@@ -355,7 +370,7 @@ function press(k){
   const cur=S.players[S.turn];if(!cur||cur.id!==me.id)return;
   if(myN!==S.n){myN=S.n;myInp=''}
   ac();
-  if(k==='X')playClap();else beep(520+Number(k)*40,.04,'sine',.12);
+  if(k==='X')playClap();else sayDigit(k);
   myInp+=k;renderInput();
   if(isHost)hostKey(me.id,k,S.n);else pub('/c',{t:'in',id:me.id,k,n:S.n});
 }
@@ -434,6 +449,38 @@ $('#toLobbyBtn').addEventListener('click',()=>{if(isHost&&H){H.phase='lobby';H.l
 $('#labelIn').addEventListener('input',e=>{if(!isHost||!H)return;const v=e.target.value.trim().slice(0,3);if(!v)return;H.label=v;LS.set('g369_label',v);clearTimeout(e.target.t);e.target.t=setTimeout(push,250)});
 window.addEventListener('pagehide',()=>{if(code&&!isHost)pub('/c',{t:'bye',id:me.id})});
 requestAnimationFrame(tick);
+
+/* ---------- 배경 하늘 (한 번만 그려서 천천히 흘려 보냄) ---------- */
+(function sky(){
+  const cv=$('#sky'),W=360,Hh=300;cv.width=W;cv.height=Hh;const g=cv.getContext('2d');const img=g.createImageData(W,Hh),d=img.data;
+  const P=new Uint8Array(512);{const a=[...Array(256).keys()];for(let i=255;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}for(let i=0;i<512;i++)P[i]=a[i&255]}
+  const sm=t=>t*t*(3-2*t),h=(x,y)=>P[(P[x&255]+y)&255]/255;
+  // 가로로 이어지게 (W/2 주기) 반복되는 값 노이즈
+  const vn=(x,y,per)=>{const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi,u=sm(xf),v=sm(yf),X0=((xi%per)+per)%per,X1=(X0+1)%per;
+    const a=h(X0,yi),b=h(X1,yi),c=h(X0,yi+1),e=h(X1,yi+1);return a+(b-a)*u+(c-a)*v+(a-b-c+e)*u*v};
+  const fbm=(x,y)=>{let s=0,f=1,amp=.5;for(let o=0;o<5;o++){s+=amp*vn(x*f,y*f,8*f);f*=2;amp*=.5}return s};
+  const mix=(a,b,t)=>a+(b-a)*t;
+  for(let y=0;y<Hh;y++)for(let x=0;x<W;x++){
+    const nx=x/W*16,ny=y/Hh*7;               // 가로 16칸 = 8칸 주기 ×2 → 왼쪽 절반과 오른쪽 절반이 같은 무늬로 이어짐
+    const w=fbm(nx+fbm(nx*.5+3,ny*.5)*1.6,ny*1.4);   // 일그러뜨린 구름
+    const cl=Math.min(1,Math.max(0,(w-.38)*2.2)),ty=y/Hh;
+    // 하늘 바탕: 위는 푸른 남색, 아래쪽은 자줏빛 분홍 노을
+    let r=mix(14,46,ty),gg=mix(20,30,ty),b=mix(40,58,ty);
+    const glow=Math.exp(-((ty-.72)**2)/.02)*.8;r+=glow*70;gg+=glow*28;b+=glow*45;
+    // 달 (오른쪽 위, 화면 양쪽 절반에 하나씩)
+    const mx=(x%(W/2))/(W/2),md=Math.hypot((mx-.74)*1.25,ty-.2);const moon=Math.max(0,1-md/.05)**.5,halo=Math.exp(-md*md/.012)*.55;
+    r+=(moon*190+halo*70)*(1-cl*.85);gg+=(moon*195+halo*75)*(1-cl*.85);b+=(moon*205+halo*95)*(1-cl*.85);
+    // 구름: 아랫면은 어둡고, 달빛 받는 윗면은 푸르스름하게
+    const lit=Math.max(0,fbm(nx+.25,ny-.35)-w+.12)*3;
+    r=mix(r,mix(22,120,lit+halo*.6),cl*.92);gg=mix(gg,mix(26,128,lit+halo*.6),cl*.92);b=mix(b,mix(42,165,lit+halo*.6),cl*.92);
+    const i=(y*W+x)*4;d[i]=r;d[i+1]=gg;d[i+2]=b;d[i+3]=255;
+  }
+  g.putImageData(img,0,0);
+  // 필름 그레인 무늬
+  const gc=document.createElement('canvas');gc.width=gc.height=128;const gx=gc.getContext('2d'),gi=gx.createImageData(128,128);
+  for(let i=0;i<gi.data.length;i+=4){const v=Math.random()*255;gi.data[i]=gi.data[i+1]=gi.data[i+2]=v;gi.data[i+3]=255}
+  gx.putImageData(gi,0,0);document.body.style.setProperty('--grain',`url(${gc.toDataURL()})`);
+})();
 }
 </script>
 </body>
