@@ -201,11 +201,29 @@ const KO=['영','일','이','삼','사','오','육','칠','팔','구'];
 let koVoice=null;
 function pickVoice(){if(!window.speechSynthesis)return;const v=speechSynthesis.getVoices();koVoice=v.find(x=>/^ko/i.test(x.lang))||null}
 if(window.speechSynthesis){pickVoice();speechSynthesis.addEventListener&&speechSynthesis.addEventListener('voiceschanged',pickVoice)}
+// iOS는 화면을 "탭(click)"한 순간에만 소리를 허락해요 → 첫 탭에서 소리·음성을 미리 깨워 둬요
+let unlocked=false,speechOK=null;
+function unlockAudio(){
+  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}   // 무음 스위치가 켜져 있어도 소리 나게 (Safari 16.4+)
+  const c=ac();
+  if(c){const b=c.createBuffer(1,1,22050),src=c.createBufferSource();src.buffer=b;src.connect(c.destination);src.start(0)}
+  if(!unlocked&&window.speechSynthesis){const u=new SpeechSynthesisUtterance(' ');u.volume=0;u.lang='ko-KR';speechSynthesis.speak(u)}
+  unlocked=true;
+}
+['click','touchend'].forEach(t=>document.addEventListener(t,unlockAudio,{capture:true,passive:true}));
 function sayDigit(k){
-  if(!window.speechSynthesis){beep(520+Number(k)*40,.04,'sine',.12);return}
-  speechSynthesis.cancel();
-  const u=new SpeechSynthesisUtterance(KO[+k]);u.lang='ko-KR';if(koVoice)u.voice=koVoice;u.rate=1.6;u.pitch=1;u.volume=1;
-  speechSynthesis.speak(u);
+  const fallback=()=>beep(520+Number(k)*40,.06,'sine',.2);
+  if(!window.speechSynthesis||speechOK===false){fallback();return}
+  const go=()=>{
+    const u=new SpeechSynthesisUtterance(KO[+k]);u.lang='ko-KR';if(koVoice)u.voice=koVoice;u.rate=1.5;u.volume=1;
+    let started=false;u.onstart=()=>{started=true;speechOK=true};
+    u.onerror=e=>{if(e.error!=='interrupted'&&e.error!=='canceled'&&!started){speechOK=false;fallback()}};
+    speechSynthesis.speak(u);
+    // 처음 몇 번 안에 음성이 아예 시작을 못 하면 이 폰은 음성이 안 되는 걸로 보고 효과음으로 바꿔요
+    if(speechOK===null)setTimeout(()=>{if(!started&&speechOK===null){speechOK=false;fallback()}},700);
+  };
+  // iOS Safari는 cancel 직후 바로 speak 하면 소리가 안 나는 버그가 있어서 살짝 띄워요
+  if(speechSynthesis.speaking||speechSynthesis.pending){speechSynthesis.cancel();setTimeout(go,30)}else go();
 }
 function sadSound(){beep(300,.25,'sawtooth',.25);setTimeout(()=>beep(180,.4,'sawtooth',.25),200)}
 
