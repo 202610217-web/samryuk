@@ -189,8 +189,10 @@ function show(id){document.querySelectorAll('.scr').forEach(s=>s.classList.toggl
 /* ---------- 소리 ---------- */
 // ▼ 뿅 버튼 소리: 녹음 파일을 base64로 바꿔 여기에 넣어요 (비어 있으면 기본 효과음)
 const EMBED_SOUND='';
-let AC=null,roomBuf=null,soundLoading=false;
-function ac(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C()}if(AC&&AC.state==='suspended')AC.resume();if(AC&&EMBED_SOUND&&!roomBuf&&!soundLoading){soundLoading=true;decode(u8(EMBED_SOUND).buffer).then(b=>roomBuf=b).catch(()=>{})}return AC}
+// ▼ 숫자 소리: "영, 일, 이 … 구" 녹음을 0~9 순서로 넣으면 음성 합성 대신 이걸 바로 재생해요 (지연 거의 없음)
+const DIGIT_SOUNDS=[];
+let AC=null,roomBuf=null,soundLoading=false,digitBuf=[],digitLoading=false;
+function ac(){if(!AC){const C=window.AudioContext||window.webkitAudioContext;if(C)AC=new C()}if(AC&&AC.state==='suspended')AC.resume();if(AC&&EMBED_SOUND&&!roomBuf&&!soundLoading){soundLoading=true;decode(u8(EMBED_SOUND).buffer).then(b=>roomBuf=b).catch(()=>{})}if(AC&&DIGIT_SOUNDS.length===10&&!digitLoading){digitLoading=true;DIGIT_SOUNDS.forEach((d,i)=>decode(u8(d).buffer).then(b=>digitBuf[i]=b).catch(()=>{}))}return AC}
 function decode(ab){const c=ac();return new Promise((res,rej)=>{const p=c.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)})}
 function u8(dataUrl){const b=atob(dataUrl.split(',')[1]);const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);return u}
 function playBuf(b){const c=ac();if(!c)return;const s=c.createBufferSource();s.buffer=b;s.connect(c.destination);s.start()}
@@ -212,6 +214,7 @@ function unlockAudio(){
 }
 ['click','touchend'].forEach(t=>document.addEventListener(t,unlockAudio,{capture:true,passive:true}));
 function sayDigit(k){
+  if(digitBuf[+k]){playBuf(digitBuf[+k]);return}   // 녹음이 있으면 바로 재생
   const fallback=()=>beep(520+Number(k)*40,.06,'sine',.2);
   if(!window.speechSynthesis||speechOK===false){fallback();return}
   const go=()=>{
